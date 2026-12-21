@@ -167,7 +167,12 @@ export const pageQuery = defineQuery(`
         "heading": coalesce(heading[language == $language][0].value, heading[language == "en"][0].value, heading[0].value, heading),
         "description": coalesce(description[language == $language][0].value, description[language == "en"][0].value, description[0].value, description),
         "buttonLabel": coalesce(buttonLabel[language == $language][0].value, buttonLabel[language == "en"][0].value, buttonLabel[0].value, buttonLabel),
-        "buttonUrl": coalesce(buttonUrl[language == $language][0].value, buttonUrl[language == "en"][0].value, buttonUrl[0].value, buttonUrl)
+        "buttonUrl": coalesce(buttonUrl[language == $language][0].value, buttonUrl[language == "en"][0].value, buttonUrl[0].value, buttonUrl),
+        "product": product->{
+          _id,
+          "name": coalesce(name[language == $language][0].value, name[language == "en"][0].value, name[0].value, name),
+          "slug": slug.current
+        }
       }
     }
   }
