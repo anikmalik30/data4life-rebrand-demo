@@ -1,4 +1,3 @@
-
 import { product } from "./documents/product";
 import { siteSettings } from "./documents/siteSettings";
 import { page } from "./documents/page";

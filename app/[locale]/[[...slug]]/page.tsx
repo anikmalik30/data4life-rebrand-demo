@@ -4,29 +4,79 @@ import { notFound } from "next/navigation";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SectionRenderer from "@/components/sections/SectionRenderer";
-import { client } from "@/sanity/lib/client";
+import { sanityFetch } from "@/sanity/lib/live";
 import { pageQuery, siteSettingsQuery } from "@/sanity/lib/queries";
+import { isLocale, type Locale } from "@/lib/locale";
 
-export const instant = false;
+type Product = {
+  _id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  image?: any;
+  imageAlt?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+};
+
+type SiteSettings = {
+  siteName?: string;
+  aboutText?: string;
+  mainColor?: string;
+  logo?: any;
+} | null;
+
+type PageData = {
+  _id: string;
+  title: string;
+  slug: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  product?: Product | null;
+  sections?: any[];
+} | null;
 
 type Props = {
   params: Promise<{ locale: string; slug?: string[] }>;
 };
 
-async function getPageData(path: string) {
-  return client.fetch(pageQuery, { slug: path });
+async function getPageData(
+  path: string,
+  language: string,
+  stega = true
+): Promise<PageData> {
+  const { data } = await sanityFetch({
+    query: pageQuery,
+    params: {
+      slug: path,
+      language,
+    },
+    stega,
+  });
+
+  return data as PageData;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+async function getSiteSettings(): Promise<SiteSettings> {
+  const { data } = await sanityFetch({
+    query: siteSettingsQuery,
+  });
+
+  return data as SiteSettings;
+}
+
+export async function generateMetadata({
+  params,
+}: Props): Promise<Metadata> {
   const { locale, slug = [] } = await params;
 
-  if (locale !== "en") return {};
+  if (!isLocale(locale)) return {};
 
   const path = slug.join("/") || "home";
 
   const [page, settings] = await Promise.all([
-    getPageData(path),
-    client.fetch(siteSettingsQuery),
+    getPageData(path, locale, false),
+    getSiteSettings(),
   ]);
 
   if (!page) return {};
@@ -60,43 +110,37 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function DynamicPage({ params }: Props) {
   const { locale, slug = [] } = await params;
 
-  if (locale !== "en") notFound();
+  if (!isLocale(locale)) notFound();
 
   const path = slug.join("/") || "home";
 
   const [settings, page] = await Promise.all([
-    client.fetch(siteSettingsQuery),
-    getPageData(path),
+    getSiteSettings(),
+    getPageData(path, locale),
   ]);
-
   if (!page) notFound();
 
   return (
     <>
-      <Header settings={settings} product={page.product} />
+      <Header
+        settings={settings}
+        locale={locale as Locale}
+        currentPath={path}
+      />
 
       <main>
-        {page.product && (
-          <section className="bg-slate-950 px-6 py-24 text-white">
-            <div className="mx-auto max-w-6xl">
-              <p className="text-sm font-semibold uppercase tracking-widest text-teal-300">
-                Our solution
-              </p>
-              <h1 className="mt-4 text-5xl font-bold">
-                {page.product.name}
-              </h1>
-              <p className="mt-6 max-w-2xl text-lg text-slate-300">
-                {page.product.description}
-              </p>
-            </div>
-          </section>
-        )}
 
-        <SectionRenderer sections={page.sections || []} />
+        <SectionRenderer
+          sections={page.sections || []}
+          brandColor={settings?.mainColor}
+          locale={locale as Locale}
+        />
       </main>
 
-      <Footer settings={settings} />
+      <Footer
+        settings={settings}
+        locale={locale as Locale}
+      />
     </>
   );
 }
-
